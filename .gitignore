@@ -1,8 +1,8 @@
-# large binary excluded from version control — downloaded at build time instead
+# Cell Ranger (about 1 GB, over the GitHub file limit): attached to the release "installers" and downloaded by
+# GitHub Actions at build time (.github/workflows/rcasc2-docker.yml)
 **/cellranger-10.1.0.tar
-# Illumina-licensed binary excluded from version control — must be downloaded
-# individually after accepting the Illumina EULA, not redistributed
-**/bcl2fastq2*
+# bcl2fastq2 is kept in the repository (rCASC2/demultiplexing/docker) so that the image build is reproducible;
+# its use is subject to the Illumina licence, see rCASC2/LICENSES.md
 # runtime output/working directories, generated at execution time — not part of source
 **/workdir/
 **/results/
