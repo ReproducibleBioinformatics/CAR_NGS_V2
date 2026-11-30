@@ -5,8 +5,8 @@ name=cellranger_index
 [run]
 command=docker run --rm
 script= bash /home/start.sh
-#image= ghcr.io/reproduciblebioinformatics/rCASC2-cellranger_index-v2:latest
-image= cellranger_index
+#
+image= ghcr.io/reproduciblebioinformatics/rcasc2-cellranger_index-v2:latest
 usage= <outDir> <fastafile> <gtffile> <gene_biotype> <max_memory> <threads> <quiet>
 
 [directory]

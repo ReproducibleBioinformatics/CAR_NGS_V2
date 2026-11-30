@@ -5,8 +5,8 @@ name=demultiplexing
 [run]
 command=docker run --rm
 script= bash /home/start.sh
-#image= ghcr.io/reproduciblebioinformatics/rCASC2-demultiplexing-v2:latest
-image= demultiplexing
+#
+image= ghcr.io/reproduciblebioinformatics/rcasc2-demultiplexing-v2:latest
 usage= <inputDir> <outDir> <samplesheet_file> <lenient> <threads> <quiet>
 #
 [directory]
