@@ -1,15 +1,20 @@
 name: rCASC2 docker images
 
-# Builds the rCASC2 images from rCASC2/<module>/docker, with the installers attached to the release "installers",
-# and publishes them as ghcr.io/<owner>/rcasc2-<module>-v2:latest. Third-party licences: rCASC2/LICENSES.md
+# Builds the rCASC2 images from rCASC2/<module>/docker and publishes them as ghcr.io/<owner>/rcasc2-<module>-v2:latest.
+# bcl2fastq2 (demultiplexing) is in the repository. Cell Ranger is not: run this workflow by hand
+# (Actions > rCASC2 docker images > Run workflow) and paste the download link given by 10x Genomics
+# (https://www.10xgenomics.com/support/software/cell-ranger/downloads), or attach it to a release named "installers".
+# Third-party licences: rCASC2/LICENSES.md
 on:
   push:
     branches: [main]
     paths:
       - "rCASC2/*/docker/**"
-  release:
-    types: [published, edited]
   workflow_dispatch:
+    inputs:
+      cellranger_url:
+        description: "Cell Ranger 10.1.0 download link from 10x Genomics (the .tar.gz URL)"
+        required: false
 
 permissions:
   contents: read
@@ -22,36 +27,38 @@ jobs:
       max-parallel: 1
       fail-fast: false
       matrix:
-        include:
-          - module: cellranger_index
-            installer: cellranger-10.1.0.tar
-          - module: cellranger_count
-            installer: cellranger-10.1.0.tar
-          - module: matrix_reshaper
-            installer: cellranger-10.1.0.tar
-          - module: demultiplexing
-            installer: bcl2fastq2-v2.20.0.422-Linux-x86_64.rpm
+        module: [demultiplexing, cellranger_index, cellranger_count, matrix_reshaper]
     steps:
       - uses: actions/checkout@v4
-      - name: Download the installer from the "installers" release
+      - name: Cell Ranger installer
+        id: inst
+        if: matrix.module != 'demultiplexing'
         env:
           GH_TOKEN: ${{ github.token }}
+          URL: ${{ inputs.cellranger_url }}
         run: |
-          set -e
-          gh release download installers --repo "${{ github.repository }}" --pattern "${{ matrix.installer }}*" --dir /tmp/inst
-          f=$(ls /tmp/inst/${{ matrix.installer }}* | head -1)
-          mv "$f" "rCASC2/${{ matrix.module }}/docker/${{ matrix.installer }}"
+          dest="rCASC2/${{ matrix.module }}/docker/cellranger-10.1.0.tar"
+          if [ -n "$URL" ]; then
+            curl -fsSL -o "$dest" "$URL"
+          elif gh release download installers --repo "${{ github.repository }}" --pattern "cellranger-10.1.0*" --dir /tmp/inst 2>/dev/null; then
+            mv /tmp/inst/cellranger-10.1.0* "$dest"
+          else
+            echo "::notice::No Cell Ranger installer: ${{ matrix.module }} not built (run the workflow by hand with the 10x link)"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Lowercase owner
         run: echo "OWNER=$(echo '${{ github.repository_owner }}' | tr 'A-Z' 'a-z')" >> $GITHUB_ENV
       - uses: docker/setup-buildx-action@v3
+        if: steps.inst.outputs.skip != 'true'
       - uses: docker/login-action@v3
+        if: steps.inst.outputs.skip != 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@v6
+        if: steps.inst.outputs.skip != 'true'
         with:
           context: rCASC2/${{ matrix.module }}/docker
           push: true
           tags: ghcr.io/${{ env.OWNER }}/rcasc2-${{ matrix.module }}-v2:latest
-          labels: org.opencontainers.image.licenses=see rCASC2/LICENSES.md
