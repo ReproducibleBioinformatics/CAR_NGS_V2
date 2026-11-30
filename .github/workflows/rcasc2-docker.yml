@@ -1,13 +1,14 @@
 name: rCASC2 docker images
 
-# Builds the rCASC2 images from rCASC2/<module>/docker, with the installers reassembled from rCASC2/installers,
+# Builds the rCASC2 images from rCASC2/<module>/docker, with the installers attached to the release "installers",
 # and publishes them as ghcr.io/<owner>/rcasc2-<module>-v2:latest. Third-party licences: rCASC2/LICENSES.md
 on:
   push:
     branches: [main]
     paths:
       - "rCASC2/*/docker/**"
-      - "rCASC2/installers/SHA256SUMS"
+  release:
+    types: [published, edited]
   workflow_dispatch:
 
 permissions:
@@ -32,13 +33,14 @@ jobs:
             installer: bcl2fastq2-v2.20.0.422-Linux-x86_64.rpm
     steps:
       - uses: actions/checkout@v4
-      - name: Reassemble the installer
+      - name: Download the installer from the "installers" release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          ls rCASC2/installers/${{ matrix.installer }}.part* >/dev/null
-          cat rCASC2/installers/${{ matrix.installer }}.part* > "rCASC2/${{ matrix.module }}/docker/${{ matrix.installer }}"
-          (cd rCASC2/installers && grep -F "${{ matrix.installer }}" SHA256SUMS | sed "s|  .*|  ../${{ matrix.module }}/docker/${{ matrix.installer }}|" | sha256sum -c -)
-          rm -f rCASC2/installers/*.part*
+          gh release download installers --repo "${{ github.repository }}" --pattern "${{ matrix.installer }}*" --dir /tmp/inst
+          f=$(ls /tmp/inst/${{ matrix.installer }}* | head -1)
+          mv "$f" "rCASC2/${{ matrix.module }}/docker/${{ matrix.installer }}"
       - name: Lowercase owner
         run: echo "OWNER=$(echo '${{ github.repository_owner }}' | tr 'A-Z' 'a-z')" >> $GITHUB_ENV
       - uses: docker/setup-buildx-action@v3
