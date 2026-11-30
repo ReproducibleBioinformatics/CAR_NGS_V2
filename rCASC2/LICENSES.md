@@ -7,4 +7,4 @@ The rCASC2 images contain software distributed by third parties under their own 
 - **bcl2fastq2** (demultiplexing) – Illumina software licence terms: https://www.illumina.com/company/legal.html
 
 **By pulling or running these images you confirm that you have read and accepted these licences.**
-bcl2fastq2 is stored in the repository and Cell Ranger is downloaded at build time from the 10x link, only to let GitHub Actions build the images.
+bcl2fastq2 is stored in the repository and Cell Ranger is a copy attached to the release "installers", so that the images can always be rebuilt.
